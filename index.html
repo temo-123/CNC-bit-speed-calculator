@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC ფრეზის რეჟიმების კალკულატორი</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317443a'/%3E%3Cpath d='M12 4h8v11h-8z' fill='%23cfd8da'/%3E%3Cpath d='M9 15h14v5l-7 9-7-9z' fill='%23f2a65a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<noscript>JavaScript is required. / საჭიროა JavaScript. / Требуется JavaScript.</noscript>
+<div id="app" v-cloak>
+  <header class="top">
+    <div>
+      <h1>{{ t('title') }}</h1>
+      <p>{{ t('tagline') }}</p>
+    </div>
+    <div class="seg langs" role="group" :aria-label="t('language')">
+      <button v-for="l in langs" :key="l[0]" type="button" :lang="l[0]" :aria-pressed="s.lang === l[0]" @click="s.lang = l[0]">{{ l[1] }}</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="steps">
+
+      <section class="step">
+        <h2><span class="n">1</span>{{ t('step_wood') }}</h2>
+        <div class="bar">
+          <div class="seg" role="group">
+            <button v-for="g in woodGroups" :key="g" type="button" :aria-pressed="!query && s.group === g" @click="s.group = g; query = ''">{{ t('g_' + g) }}</button>
+          </div>
+          <input class="search" type="search" v-model="query" :placeholder="t('search')" :aria-label="t('search')">
+        </div>
+        <div class="grid woods">
+          <button v-for="w in shownWoods" :key="w.id" type="button" class="card wood" :aria-pressed="s.wood === w.id" @click="s.wood = w.id">
+            <span class="swatch" v-html="woodSvg(w)"></span>
+            <span class="body"><b>{{ nm(w.name) }}</b><small>≈ {{ w.dens }} {{ t('kgm3') }}</small></span>
+          </button>
+        </div>
+        <p v-if="!shownWoods.length" class="empty">{{ t('noWood') }}</p>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">2</span>{{ t('step_op') }}</h2>
+        <div class="grid ops">
+          <button v-for="o in ops" :key="o.id" type="button" class="card op" :aria-pressed="s.op === o.id" @click="setOp(o.id)">
+            <span class="pic" v-html="opSvg(o.id)"></span>
+            <span class="body"><b>{{ t('op_' + o.id) }}</b><small>{{ t('op_' + o.id + '_d') }}</small></span>
+          </button>
+        </div>
+        <label class="field short">
+          <span>{{ t(s.op === 'contour' ? 'total_contour' : 'total_other') }}</span>
+          <span class="unit"><input id="total" type="number" min="0.05" max="300" step="any" v-model.number="s.total"><i>{{ t('mm') }}</i></span>
+        </label>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">3</span>{{ t('step_bit') }}</h2>
+        <div class="grid bits">
+          <button v-for="b in shownBits" :key="b.id" type="button" class="card bit" :class="'fit' + (op.fit[b.id] || 0)" :aria-pressed="s.bit === b.id" @click="setBit(b.id)">
+            <span class="pic" v-html="bitSvg(b.id)"></span>
+            <span class="body"><b>{{ t('b_' + b.id) }}</b><small>{{ t('b_' + b.id + '_d') }}</small><em>{{ t('fit' + (op.fit[b.id] || 0)) }}</em></span>
+          </button>
+        </div>
+
+        <fieldset>
+          <legend>{{ t(s.bit === 'taper' ? 'diameter_taper' : 'diameter') }}, {{ t('mm') }}</legend>
+          <div class="chips">
+            <button v-for="d in bit.sizes" :key="d" type="button" :aria-pressed="+s.D === d" @click="s.D = d">{{ sizeLabel(d) }}</button>
+            <label class="own"><span>{{ t('diameter_own') }}</span><input id="dia" type="number" min="0.1" max="100" step="any" v-model.number="s.D"></label>
+          </div>
+        </fieldset>
+        <div class="cols">
+          <fieldset>
+            <legend>{{ t('flutes') }}</legend>
+            <div class="chips"><button v-for="z in bit.z" :key="z" type="button" :aria-pressed="s.z === z" @click="s.z = z">{{ z }}</button></div>
+          </fieldset>
+          <fieldset v-if="bit.angles">
+            <legend>{{ t('angle') }}</legend>
+            <div class="chips"><button v-for="a in bit.angles" :key="a" type="button" :aria-pressed="s.angle === a" @click="s.angle = a">{{ a }}°</button></div>
+          </fieldset>
+          <fieldset v-if="bit.tips">
+            <legend>{{ t('tip') }}, {{ t('mm') }}</legend>
+            <div class="chips"><button v-for="a in bit.tips" :key="a" type="button" :aria-pressed="s.tip === a" @click="s.tip = a">{{ num(a) }}</button></div>
+          </fieldset>
+          <fieldset>
+            <legend>{{ t('bitMat') }}</legend>
+            <div class="chips"><button v-for="b in ['carbide', 'hss']" :key="b" type="button" :aria-pressed="s.bitMat === b" @click="s.bitMat = b">{{ t(b) }}</button></div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">4</span>{{ t('step_machine') }}</h2>
+        <div class="grid machines">
+          <button v-for="x in machines" :key="x.id" type="button" class="card plain" :aria-pressed="s.machine === x.id" @click="setMachine(x.id)">
+            <span class="body"><b>{{ t('m_' + x.id) }}</b><small>{{ t('m_' + x.id + '_d') }}</small></span>
+          </button>
+        </div>
+        <details>
+          <summary>{{ t('machineLimits') }}</summary>
+          <div class="cols limits">
+            <label v-for="k in ['rpmMin', 'rpmMax', 'feedMax', 'zMax', 'kW']" :key="k" class="field">
+              <span>{{ t(k) }}</span><input type="number" min="0" step="any" v-model.number="s.limits[k]">
+            </label>
+          </div>
+        </details>
+        <div class="cols">
+          <fieldset>
+            <legend>{{ t('mode') }}</legend>
+            <div class="chips"><button v-for="a in [[0.8, 'low'], [1, 'mid'], [1.2, 'high']]" :key="a[0]" type="button" :aria-pressed="s.aggr === a[0]" @click="s.aggr = a[0]">{{ t('aggr_' + a[1]) }}</button></div>
+          </fieldset>
+          <fieldset v-if="s.op !== 'finish3d'">
+            <legend>{{ t('manualAp') }}</legend>
+            <div class="chips">
+              <button type="button" :aria-pressed="!s.manual" @click="setManual(false)">{{ t('auto') }}</button>
+              <button type="button" :aria-pressed="s.manual" @click="setManual(true)">{{ t('own') }}</button>
+              <label v-if="s.manual" class="own"><span>{{ t('mm') }}</span><input id="ap" type="number" min="0.05" step="any" v-model.number="s.manualAp"></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">5</span>{{ t('step_program') }}</h2>
+        <div class="cols">
+          <fieldset>
+            <legend>{{ t('k_cam') }}</legend>
+            <div class="chips"><button v-for="p in camPrograms" :key="p.id" type="button" :aria-pressed="s.program === p.id" @click="setProgram(p.id)">{{ p.name || t('p_other') }}</button></div>
+          </fieldset>
+          <fieldset>
+            <legend>{{ t('k_ctl') }}</legend>
+            <div class="chips"><button v-for="p in ctlPrograms" :key="p.id" type="button" :aria-pressed="s.program === p.id" @click="setProgram(p.id)">{{ p.name }}</button></div>
+          </fieldset>
+        </div>
+        <p class="hint">{{ t('programWhy') }}</p>
+      </section>
+    </main>
+
+    <aside class="out" id="results">
+      <section class="panel">
+        <h2>{{ t('results') }}</h2>
+        <p class="recipe">{{ nm(wood.name) }} · {{ t('b_' + s.bit) }} · Ø{{ num(D) }} {{ t('mm') }} · Z{{ s.z }}</p>
+        <div class="hero">
+          <div><span>{{ t('r_rpm') }}</span><strong>{{ num(res.rpm) }}</strong><i>{{ t('rpmUnit') }}</i></div>
+          <div><span>{{ t('r_feed') }}</span><strong>{{ num(speed(res.feed, s.unit)) }}</strong><i>{{ t('u_' + s.unit) }}</i></div>
+        </div>
+        <dl class="nums">
+          <div><dt>{{ t('r_plunge') }}</dt><dd>{{ num(speed(res.plunge, s.unit)) }} {{ t('u_' + s.unit) }}</dd></div>
+          <div><dt>{{ t('r_ap') }}</dt><dd>{{ res.apShown === null ? t('byModel') : num(res.apShown, 2) + ' ' + t('mm') }}</dd></div>
+          <div v-if="res.passes"><dt>{{ t('r_passes') }}</dt><dd>{{ num(res.passes) }}</dd></div>
+          <div><dt>{{ t('r_ae') }}</dt><dd>{{ aeText || t('fullWidth') }}</dd></div>
+          <div><dt>{{ t('r_ramp') }}</dt><dd>{{ num(speed(res.ramp, s.unit)) }} {{ t('u_' + s.unit) }}</dd></div>
+        </dl>
+        <div v-if="program.units.length > 1" class="units">
+          <span>{{ t('feedUnits') }}</span>
+          <div class="seg dark" role="group" :aria-label="t('feedUnits')"><button v-for="u in program.units" :key="u" type="button" :aria-pressed="s.unit === u" @click="s.unit = u">{{ t('u_' + u) }}</button></div>
+        </div>
+        <div class="gauge">
+          <div class="gh"><span>{{ t('gauge') }}</span><b>{{ num(res.fz, 3) }} {{ t('mm') }}</b></div>
+          <div class="track"><i class="thin"></i><i class="good"></i><i class="thick"></i><u :style="{ left: gaugePos + '%' }"></u></div>
+          <div class="gl"><span>{{ t('gaugeThin') }}</span><span>{{ t('gaugeGood') }}</span><span>{{ t('gaugeThick') }}</span></div>
+        </div>
+        <div class="gauge">
+          <div class="gh"><span>{{ t('spindleLoad') }}</span><b>{{ num(Math.max(1, Math.round(res.load * 100))) }}%</b></div>
+          <div class="load"><i :class="{ hot: res.load > 0.75 }" :style="{ width: Math.min(100, Math.max(1, res.load * 100)) + '%' }"></i></div>
+        </div>
+      </section>
+
+      <section v-if="res.warn.length" class="box notes">
+        <h3>{{ t('notes') }}</h3>
+        <ul><li v-for="w in res.warn" :key="w.key" :class="w.level">{{ t('w_' + w.key, w.p.n) }}</li></ul>
+      </section>
+
+      <section class="box">
+        <h3>{{ t('into') }}: {{ program.name || t('p_other') }}</h3>
+        <table>
+          <thead><tr><th>{{ t('field') }}</th><th>{{ t('value') }}</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="r in rows" :key="r.label">
+              <td><b lang="en">{{ r.label }}</b><small>{{ t('r_' + r.k) }}</small></td>
+              <td class="v">{{ r.text }}</td>
+              <td><button v-if="r.raw" type="button" class="copy" :aria-label="t('copy') + ': ' + r.label" @click="copy(r.label, r.raw)">{{ copyLabel(r.label) }}</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <template v-if="gcode">
+          <div class="gh code-h"><h4>{{ t('gcodeTitle') }}</h4><button type="button" class="copy" @click="copy('g', gcode)">{{ copyLabel('g') }}</button></div>
+          <pre lang="en">{{ gcode }}</pre>
+          <p class="hint">{{ t('gcodeNote') }}</p>
+        </template>
+        <p class="pnote">{{ t('n_' + s.program) }}</p>
+      </section>
+
+      <section v-if="section" class="box">
+        <h3>{{ t('diagram') }}</h3>
+        <div class="diagram" v-html="section"></div>
+      </section>
+
+      <section class="box">
+        <h3>{{ t('checkTitle') }}</h3>
+        <p class="hint">{{ t('checkLead') }}</p>
+        <div class="two">
+          <label class="field"><span>{{ t('checkRpm') }}</span><input id="myrpm" type="number" min="0" step="any" v-model.number="mine.rpm" :placeholder="res.rpm"></label>
+          <label class="field"><span>{{ t('checkFeed') }}</span><input id="myfeed" type="number" min="0" step="any" v-model.number="mine.feed" :placeholder="res.feed"></label>
+        </div>
+        <div v-if="verdict" class="verdict" :class="verdict.verdict" role="status">
+          <b>{{ t('v_' + verdict.verdict, num(verdict.fz, 3)) }}</b>
+          <span v-if="verdict.verdict !== 'good'">{{ ' ' + t('checkFix', verdict.feedFix) + (verdict.feedFix > m.feedMax ? ' ' + t('checkOver') : '') }}</span>
+        </div>
+      </section>
+
+      <section class="box">
+        <h3>{{ t('dialTitle') }}</h3>
+        <ol><li v-for="i in 4" :key="i">{{ t('dial' + i) }}</li></ol>
+      </section>
+
+      <details class="box">
+        <summary>{{ t('howTitle') }}</summary>
+        <p><b>{{ t('how1') }}</b><br>{{ num(res.rpm) }} × {{ s.z }} × {{ num(res.fz, 4) }} ≈ {{ num(res.feed) }} {{ t('u_mm/min') }}</p>
+        <dl class="how">
+          <div><dt>{{ t('how2') }}</dt><dd>{{ num(res.range[0], 3) }}–{{ num(res.range[1], 3) }} {{ t('mm') }}</dd></div>
+          <div><dt>{{ t('how3') }}</dt><dd>{{ num(res.vc, 1) }} {{ t('ms') }}</dd></div>
+          <div v-if="res.apShown"><dt>{{ t('how4') }}</dt><dd>{{ num(res.mrr, 1) }} {{ t('cm3') }}</dd></div>
+          <div v-if="res.apShown"><dt>{{ t('how5') }}</dt><dd>≈ {{ num(Math.max(1, res.power), 0) }} {{ t('watt') }}</dd></div>
+          <div v-if="res.scallop !== null"><dt>{{ t('how6') }}</dt><dd>{{ num(res.scallop, 4) }} {{ t('mm') }}</dd></div>
+        </dl>
+        <p>{{ t('howText') }}</p>
+        <h4>{{ t('sources') }}</h4>
+        <ul class="src"><li v-for="x in sources" :key="x[1]"><a :href="x[1]" target="_blank" rel="noopener noreferrer" lang="en">{{ x[0] }}</a></li></ul>
+      </details>
+    </aside>
+  </div>
+
+  <footer><p>{{ t('safety') }}</p><button type="button" class="link" @click="reset">{{ t('reset') }}</button></footer>
+
+  <a class="mini" href="#results" :aria-label="t('results')">
+    <span><b>{{ num(res.rpm) }}</b> {{ t('rpmUnit') }}</span><span><b>{{ num(speed(res.feed, s.unit)) }}</b> {{ t('u_' + s.unit) }}</span>
+  </a>
+</div>
+<script src="lib/vue.global.prod.js"></script>
+<script src="js/data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/drawings.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
