@@ -1,4 +1,4 @@
-/* SVG drawings: wood grain, bits, jobs. Generated in code, so no image files. */
+/* SVG drawings: material textures, bits, jobs. Generated in code, so no image files. */
 (function (root) {
   'use strict';
   const svg = (vb, body, extra) => `<svg viewBox="${vb}" aria-hidden="true" focusable="false" ${extra || ''}>${body}</svg>`;
@@ -20,6 +20,14 @@
       for (let i = 1; i < 9; i++) { const a = i * 4.2 + r() * 1.5, x = 96 - i * 1.5 + r() * 6; g += `<path d="M0 ${(cy - a).toFixed(1)}C${(x * 0.6).toFixed(0)} ${(cy - a * 0.9).toFixed(1)} ${x.toFixed(0)} ${(cy - a * 0.5).toFixed(1)} ${(x + i * 5).toFixed(0)} ${cy.toFixed(1)}C${x.toFixed(0)} ${(cy + a * 0.5).toFixed(1)} ${(x * 0.6).toFixed(0)} ${(cy + a * 0.9).toFixed(1)} 0 ${(cy + a).toFixed(1)}" stroke-width="${(0.7 + r()).toFixed(1)}" opacity="${(0.35 + r() * 0.4).toFixed(2)}"/>`; }
     } else if (kind === 'ply') {
       for (let i = 0; i < 7; i++) if (i % 2) g += `<rect x="0" y="${i * 9.2}" width="120" height="9.2" fill="${grain}" stroke="none" opacity=".6"/>`; else g += line(i * 9.2 + 4.5, 0.8, 0.6, 0.5);
+    } else if (kind === 'gloss') {
+      g = `<path d="M-6 64L34 0H52L12 64zM22 64L62 0H68L28 64zM84 64L124 0H130V20L102 64z" fill="#fff" stroke="none" opacity=".4"/><path d="M0 57H120V64H0z" fill="${grain}" stroke="none" opacity=".7"/>`;
+    } else if (kind === 'solid') {
+      g = `<path d="M0 57H120V64H0z" fill="${grain}" stroke="none"/><path d="M0 0H120V5H0z" fill="#fff" stroke="none" opacity=".35"/>`;
+    } else if (kind === 'weave') {
+      for (let y = 0, row = 0; y < H; y += 8, row++) for (let x = row % 2 * 8; x < W; x += 16) g += `<rect x="${x}" y="${y}" width="8" height="8" fill="${grain}" stroke="none" opacity=".55"/><path d="M${x + 1} ${y + 2.5}h6M${x + 1} ${y + 5.5}h6M${x + 10.5} ${y + 1}v6M${x + 13.5} ${y + 1}v6" stroke-width=".7" opacity=".6"/>`;
+    } else if (kind === 'sandwich') {
+      g = `<path d="M0 20H120V46H0z" fill="${grain}" stroke="none"/><path d="M0 20H120M0 46H120" stroke="#fff" stroke-width="1" opacity=".6"/>`;
     } else if (kind === 'strip') {
       for (let y = 0; y < H; y += 10.7) { g += `<path d="M0 ${y}H120" stroke-width="1"/>`; for (let i = 0; i < 2; i++) { const x = (r() * W).toFixed(0); g += `<path d="M${x} ${y}v10.7" stroke-width="2.4" opacity=".6"/>`; } }
     } else {
@@ -44,6 +52,7 @@
   const BITS = {
     upcut: () => shank(18, 46) + body('M21 46h18v44h-18z') + helix(21, 48, 18, 42, true, 11) + arrow(86, 54),
     downcut: () => shank(18, 46) + body('M21 46h18v44h-18z') + helix(21, 48, 18, 42, false, 11) + arrow(54, 86),
+    oflute: () => shank(18, 46) + body('M21 46h18v44h-18z') + `<g stroke="${L}" stroke-width="6" stroke-linecap="round"><path d="M25 66L35 53M25 86L35 73"/></g>` + arrow(86, 54),
     compression: () => shank(18, 46) + body('M21 46h18v44h-18z') + helix(21, 47, 18, 22, false, 10) + helix(21, 69, 18, 21, true, 10) + arrow(48, 64) + arrow(88, 72),
     straight: () => shank(18, 46) + body('M21 46h18v44h-18z') + `<path d="M27 48v42M34 48v42" stroke="${L}" stroke-width="2.6"/>`,
     rougher: () => { let s = shank(18, 46) + body('M21 46h18v44h-18z'); for (let y = 49; y < 90; y += 5) s += `<path d="M20 ${y}h20" stroke="${L}" stroke-width="1.5" stroke-dasharray="3 2.2" stroke-dashoffset="${y % 2 * 2.6}"/>`; return s; },

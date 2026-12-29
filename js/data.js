@@ -50,11 +50,46 @@
     w('bamboo', 'board', ['ბამბუკი', 'Bamboo', 'Бамбук'], 700, 0.95, 0.8, ['tear', 'abrasive'], ['#e0c27c', '#b08c42', 'strip']),
   ];
 
+  /* Plastics and composites. Extra fields:
+     cut   'plastic' (single-flute O bit) or 'laminate' (spiral / corncob); picks the fit table in ops
+     kc    rough cutting force at a 0.15 mm chip, N/mm2 (estimate)
+     vc    highest sensible cutting speed, m/s
+     alt   other names people search for
+     flags melt | soft | crack | brittle | chlorine | fluor | formal | glass | carbon | phenol | delam | alu | abrasive */
+  const x = (family, cut, id, name, dens, kc, vc, fk, dk, flags, look, alt) => ({ id, family, group: family, cut, name, dens, kc, vc, fk, dk, flags, look, alt: alt || '' });
+  const p = (...a) => x('plastic', 'plastic', ...a);
+  const c = (cut, ...a) => x('composite', cut, ...a);
+  woods.push(
+    p('acrylic', ['ორგანული მინა, ჩამოსხმული', 'Acrylic, cast (organic glass)', 'Оргстекло литое (акрил)'], 1190, 85, 12, 1, 0.7, ['melt', 'crack'], ['#bfe3ea', '#5fa9b8', 'gloss'], 'plexiglass plexi pmma perspex плексиглас პლექსიგლასი აკრილი gs'),
+    p('acrylicx', ['ორგანული მინა, ექსტრუდირებული', 'Acrylic, extruded (organic glass)', 'Оргстекло экструзионное (акрил)'], 1190, 85, 9, 0.95, 0.6, ['melt', 'crack'], ['#cfe6dc', '#74ab98', 'gloss'], 'plexiglass plexi pmma perspex плексиглас პლექსიგლასი აკრილი xt'),
+    p('pc', ['პოლიკარბონატი (მონოლითური)', 'Polycarbonate (solid)', 'Поликарбонат (монолитный)'], 1200, 85, 9, 0.85, 0.7, ['melt', 'crack'], ['#c9d6ea', '#7d95bd', 'gloss'], 'pc lexan makrolon лексан'),
+    p('petg', ['PETG', 'PETG', 'ПЭТГ (PETG)'], 1270, 75, 8, 0.85, 0.7, ['melt'], ['#d5e4e6', '#8db0b5', 'gloss'], 'pet-g vivak'),
+    p('pex', ['PEX (შეკერილი პოლიეთილენი)', 'PEX (cross-linked polyethylene)', 'PEX (сшитый полиэтилен)'], 940, 45, 9, 0.95, 0.9, ['melt', 'soft'], ['#f1ece0', '#cfc5ae', 'solid'], 'pe-x xlpe пэкс პექსი'),
+    p('hdpe', ['პოლიეთილენი (HDPE, PE1000)', 'Polyethylene (HDPE, UHMW)', 'Полиэтилен (ПНД, PE1000)'], 955, 45, 11, 1.05, 1, ['melt', 'soft'], ['#f4f5f3', '#ccd2ce', 'solid'], 'pe-hd pe500 uhmw-pe свмпэ пвд'),
+    p('pp', ['პოლიპროპილენი (PP)', 'Polypropylene (PP)', 'Полипропилен (ПП)'], 910, 50, 9, 0.95, 0.9, ['melt', 'soft'], ['#dde3e2', '#aebab8', 'solid']),
+    p('pvc', ['PVC, ხისტი', 'PVC, rigid', 'ПВХ жёсткий'], 1400, 70, 9, 0.95, 0.8, ['melt', 'chlorine'], ['#a9b1b5', '#7b858a', 'solid'], 'pvc-u винипласт ვინიპლასტი პვქ'),
+    p('pvcfoam', ['აქაფებული PVC (ფორექსი)', 'PVC foam board (Forex)', 'Вспененный ПВХ (форекс)'], 550, 25, 12, 1.1, 1, ['melt', 'chlorine'], ['#ffffff', '#c9d0d3', 'fibre'], 'sintra komacel პვქ'),
+    p('abs', ['ABS', 'ABS', 'АБС (ABS)'], 1050, 65, 9, 0.95, 0.8, ['melt'], ['#4a4f52', '#2d3133', 'solid']),
+    p('pom', ['POM (აცეტალი, დელრინი)', 'POM (acetal, Delrin)', 'Полиацеталь (POM, Delrin)'], 1410, 80, 12, 1, 0.9, ['formal'], ['#f7f5ec', '#d6d2c0', 'solid'], 'полиформальдегид დელრინი делрин'),
+    p('nylon', ['ნეილონი / კაპროლონი (PA6)', 'Nylon (PA6)', 'Капролон / нейлон (PA6)'], 1140, 80, 9, 0.95, 0.8, ['melt', 'soft'], ['#efe6cc', '#cbbd94', 'solid'], 'polyamide полиамид პოლიამიდი'),
+    p('ptfe', ['ფტოროპლასტი (PTFE, ტეფლონი)', 'PTFE (Teflon)', 'Фторопласт (PTFE, тефлон)'], 2170, 45, 6, 1, 0.9, ['fluor', 'soft'], ['#fbfbfb', '#dadfe2', 'solid'], 'ф4'),
+
+    c('laminate', 'textolite', ['ტექსტოლიტი', 'Textolite (cotton phenolic)', 'Текстолит'], 1350, 110, 6, 0.9, 0.6, ['delam', 'phenol', 'abrasive'], ['#9a6434', '#5f3917', 'weave'], 'tufnol micarta canvas linen микарта მიკარტა'),
+    c('laminate', 'bakelite', ['ბაკელიტი', 'Bakelite (phenolic)', 'Бакелит'], 1350, 110, 6, 0.85, 0.5, ['brittle', 'phenol', 'abrasive'], ['#4a2417', '#2a120a', 'gloss'], 'bakelit карболит фенопласт ბაკილიტი კარბოლიტი'),
+    c('laminate', 'getinax', ['გეტინაქსი', 'Getinax (paper phenolic)', 'Гетинакс'], 1380, 110, 6, 0.85, 0.55, ['brittle', 'delam', 'phenol', 'abrasive'], ['#a9672f', '#7a431a', 'line'], 'fr2 fr-2 pertinax xxxp'),
+    c('laminate', 'g10', ['მინატექსტოლიტი (G10, FR4)', 'Fibreglass laminate (G10, FR4)', 'Стеклотекстолит (G10, FR4)'], 1850, 180, 5, 0.75, 0.4, ['glass', 'delam', 'abrasive'], ['#b9c676', '#84944a', 'weave'], 'garolite fiberglass стеклопластик მინაპლასტიკი pcb'),
+    c('laminate', 'cfrp', ['ნახშირბადის ბოჭკო (კარბონი)', 'Carbon fibre (CFRP)', 'Карбон (углепластик)'], 1550, 250, 4, 0.55, 0.4, ['carbon', 'delam', 'abrasive'], ['#2b2e31', '#555b60', 'weave'], 'carbon fiber углеволокно'),
+    c('laminate', 'hpl', ['HPL (კომპაქტ-ლამინატი)', 'HPL (compact laminate)', 'HPL (компакт-ламинат)'], 1400, 110, 6, 0.85, 0.5, ['brittle', 'delam', 'abrasive'], ['#d8d2c6', '#3c3633', 'sandwich'], 'trespa formica пластик'),
+    c('plastic', 'solidsurf', ['აკრილის ქვა (კორიანი)', 'Solid surface (Corian)', 'Акриловый камень (Corian)'], 1700, 110, 10, 0.9, 0.6, ['crack', 'dust', 'abrasive'], ['#e4e1da', '#8d877b', 'fibre'], 'кориан hi-macs staron'),
+    c('plastic', 'acp', ['ალუმინის კომპოზიტი (ალუკობონდი)', 'Aluminium composite (Dibond, ACP)', 'Алюминиевый композит (АКП)'], 1350, 120, 9, 0.6, 0.6, ['alu', 'melt'], ['#c8ced2', '#2e3437', 'sandwich'], 'alucobond алюкобонд acm aluminum'),
+  );
+
   /* fk chipload factor, pk plunge as share of feed, dk depth factor */
   const bits = [
     { id: 'upcut', fk: 1, pk: 0.4, dk: 1, sizes: [1, 1.5, 2, 3, 3.175, 4, 5, 6, 6.35, 8, 10, 12], z: [1, 2, 3, 4], d: 6, dz: 2 },
     { id: 'downcut', fk: 0.88, pk: 0.3, dk: 0.9, sizes: [1, 1.5, 2, 3, 3.175, 4, 5, 6, 6.35, 8, 10, 12], z: [1, 2, 3], d: 6, dz: 2 },
-    { id: 'compression', fk: 0.8, pk: 0.3, dk: 1, sizes: [3.175, 4, 5, 6, 6.35, 8, 10, 12], z: [1, 2, 3], d: 6, dz: 2 },
+    { id: 'oflute', fk: 1, pk: 0.3, dk: 1, sizes: [1, 1.5, 2, 3, 3.175, 4, 5, 6, 6.35, 8, 10, 12], z: [1, 2], d: 6, dz: 1 },
+    { id: 'compression', fk: 1, pk: 0.3, dk: 1, sizes: [3.175, 4, 5, 6, 6.35, 8, 10, 12], z: [1, 2, 3], d: 6, dz: 2 },
     { id: 'straight', fk: 0.92, pk: 0.25, dk: 0.8, sizes: [2, 3, 3.175, 4, 6, 6.35, 8, 10, 12, 16, 20], z: [1, 2, 3], d: 6, dz: 2 },
     { id: 'rougher', fk: 1.15, pk: 0.35, dk: 1.15, sizes: [3.175, 4, 6, 6.35, 8, 10, 12, 16, 20], z: [2, 3, 4], d: 6, dz: 3 },
     { id: 'ball', fk: 0.95, pk: 0.4, dk: 0.7, sizes: [1, 1.5, 2, 3, 3.175, 4, 6, 6.35, 8, 10, 12], z: [2, 3, 4], d: 6, dz: 2 },
@@ -64,11 +99,15 @@
     { id: 'surfacing', fk: 1, pk: 0.2, dk: 1, sizes: [16, 20, 22, 25.4, 32, 38, 50, 60], z: [2, 3, 4], d: 25.4, dz: 2 },
   ];
 
-  /* fit: 2 best, 1 acceptable, missing = wrong tool. The first "2" is auto-picked. */
+  /* fit: 2 best, 1 acceptable, missing = wrong tool. The first "2" is auto-picked.
+     fit is for wood; plastic / laminate replace it for materials with that `cut`. */
   const ops = [
-    { id: 'contour', total: 18, fit: { upcut: 2, compression: 2, downcut: 2, straight: 1, rougher: 1 } },
-    { id: 'pocket', total: 6, fit: { upcut: 2, downcut: 2, straight: 1, rougher: 1, compression: 1 } },
-    { id: 'rough3d', total: 20, fit: { upcut: 2, rougher: 2, ball: 1, straight: 1 } },
+    { id: 'contour', total: 18, fit: { upcut: 2, compression: 2, downcut: 2, straight: 1, rougher: 1, oflute: 1 },
+      plastic: { oflute: 2, upcut: 1, downcut: 1, straight: 1 }, laminate: { upcut: 2, compression: 2, rougher: 2, downcut: 1, straight: 1 } },
+    { id: 'pocket', total: 6, fit: { upcut: 2, downcut: 2, straight: 1, rougher: 1, compression: 1, oflute: 1 },
+      plastic: { oflute: 2, upcut: 1, downcut: 1, straight: 1 }, laminate: { upcut: 2, downcut: 2, rougher: 1, straight: 1 } },
+    { id: 'rough3d', total: 20, fit: { upcut: 2, rougher: 2, ball: 1, straight: 1 },
+      plastic: { oflute: 2, upcut: 1, ball: 1, straight: 1 } },
     { id: 'finish3d', total: 20, fit: { ball: 2, taper: 2 } },
     { id: 'vcarve', total: 3, fit: { vbit: 2, engrave: 2, taper: 1 } },
     { id: 'surface', total: 2, fit: { surfacing: 2, straight: 1, upcut: 1 } },
@@ -108,8 +147,11 @@
     ['ShopBot / Onsrud: Feeds and Speeds Charts', 'https://bklevence.github.io/assets/docs/shopbot/feeds-and-speeds.pdf'],
     ['Rennie Tool: router set cutting data', 'https://cdn.shopify.com/s/files/1/0067/9129/9145/files/8_Piece_Set_Cutting_Data.pdf'],
     ['Precision Board / AXYZ: chip load table', 'https://precisionboard.com/2019/03/12/chip-load-cnc-router-speeds-feeds/'],
+    ['Amana Tool: plastic O-flute bits', 'https://cdn.shopify.com/s/files/1/1558/5651/files/Plastic-O-Flute-Speed-Chart-v9.pdf'],
+    ['Amana Tool: composite, fiberglass and phenolic', 'https://cdn.shopify.com/s/files/1/1558/5651/files/Composite-Fiberglass-Phenolic-Cutting-Speed-Chart-v5.pdf'],
+    ['Amana Tool: carbon fiber panels', 'https://toolstoday.com/content/ProductFile/Attachments/Carbon-Graphite-Panel-Cutting-Speed-Chart.pdf'],
     ['LinuxCNC: G-code reference', 'https://linuxcnc.org/docs/html/gcode/g-code.html'],
   ];
 
-  root.DATA = { woods, bits, ops, machines, programs, sources, woodGroups: ['soft', 'hard', 'exotic', 'board'] };
+  root.DATA = { woods, bits, ops, machines, programs, sources, woodGroups: ['soft', 'hard', 'exotic', 'board', 'plastic', 'composite'] };
 })(typeof window !== 'undefined' ? window : globalThis);
